@@ -108,7 +108,7 @@ func buildSlackAttachment(reportSpec *appsv1alpha1.ReportSpec, cleanerName strin
 
 	lines := make([]string, 0, len(shown)+1)
 	for i := range shown {
-		line := fmt.Sprintf("• *%s* `%s`", shown[i].Resource.Kind, resourceRef(&shown[i].Resource))
+		line := fmt.Sprintf("• *%s* %#q", shown[i].Resource.Kind, resourceRef(&shown[i].Resource))
 		if shown[i].Message != "" {
 			line += fmt.Sprintf(" — %s", shown[i].Message)
 		}
