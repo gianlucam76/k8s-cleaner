@@ -79,13 +79,13 @@ func TestFv(t *testing.T) {
 		for i := range report.SpecReports {
 			specReport := report.SpecReports[i]
 			if specReport.State.String() == "skipped" {
-				GinkgoWriter.Printf(color.Colorize(color.Blue, fmt.Sprintf("[Skipped]: %s\n", specReport.FullText())))
+				GinkgoWriter.Print(color.Colorize(color.Blue, fmt.Sprintf("[Skipped]: %s\n", specReport.FullText())))
 			}
 		}
 		for i := range report.SpecReports {
 			specReport := report.SpecReports[i]
 			if specReport.Failed() {
-				GinkgoWriter.Printf(color.Colorize(color.Red, fmt.Sprintf("[Failed]: %s\n", specReport.FullText())))
+				GinkgoWriter.Print(color.Colorize(color.Red, fmt.Sprintf("[Failed]: %s\n", specReport.FullText())))
 			}
 		}
 	}
