@@ -6,7 +6,7 @@ kind: Cleaner
 metadata:
   name: unused-configmaps
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   resourcePolicySet:
     resourceSelectors:

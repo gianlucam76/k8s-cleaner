@@ -9,7 +9,7 @@ kind: Cleaner
 metadata:
   name: unhealthy-ingresses
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   notifications:
   - name: report

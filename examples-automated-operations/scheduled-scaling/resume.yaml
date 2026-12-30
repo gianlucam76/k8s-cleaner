@@ -12,7 +12,7 @@ kind: Cleaner
 metadata:
   name: scale-up-deployment-statefulset-daemonset
 spec:
-  schedule: "* 8 * * *"
+  schedule: "0 8 * * *"
   action: Transform
   transform: |
     -- Set replicas to 0

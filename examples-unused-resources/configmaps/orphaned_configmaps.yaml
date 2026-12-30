@@ -10,7 +10,7 @@ spec:
   notifications:
   - name: events
     type: Event
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   resourcePolicySet:
     resourceSelectors:

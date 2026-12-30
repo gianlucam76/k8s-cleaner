@@ -25,6 +25,9 @@ The k8s-cleaner is able to accept the below schedule formats.
 - **Standard crontab** specs, e.g. "* * * * ?"
 - **Descriptors**, e.g. "@midnight", "@every 1h30m"
 
+!!! warning
+    A `*` in the minute field means every minute. `"* 0 * * *"` does not run once at midnight: it runs every minute from 00:00 to 00:59, 60 times in total. Set the minute explicitly: `"0 0 * * *"` runs once, at midnight, and `"0 * * * *"` runs once an hour.
+
 ## Example
 
 !!! example ""

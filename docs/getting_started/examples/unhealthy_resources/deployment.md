@@ -33,7 +33,7 @@ Any unhealthy deployment will be transformed by scaling its replicas to zero.
 	metadata:
 	  name: scale-down-high-restart-deployment
 	spec:
-	  schedule: "* 0 * * *"
+	  schedule: "0 * * * *"
 	  action: Transform
 	  transform: |
 	    -- Set replicas to 0
@@ -175,7 +175,7 @@ When an unhealthy Deployment is found, it will be automatically **scaled down** 
 	metadata:
 	  name: scale-down-high-restart-deployment
 	spec:
-	  schedule: "* 0 * * *"
+	  schedule: "0 * * * *"
 	  action: Transform
 	  transform: |
 	    -- Set replicas to 0

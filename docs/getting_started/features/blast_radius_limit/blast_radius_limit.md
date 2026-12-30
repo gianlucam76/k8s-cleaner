@@ -42,7 +42,7 @@ The example below deletes unused ConfigMaps, but aborts if more than 5 would be 
     metadata:
       name: unused-configmaps
     spec:
-      schedule: "* 0 * * *" # Runs every day at midnight
+      schedule: "0 * * * *" # Runs every hour
       action: Delete
       blastRadiusLimit:
         maxCount: 5

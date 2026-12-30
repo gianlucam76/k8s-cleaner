@@ -27,7 +27,7 @@ The k8s-cleaner is able to delete unsused `PersistentVolumes`. The below Cleaner
 	metadata:
 	  name: unbound-persistent-volumes
 	spec:
-	  schedule: "* 0 * * *"
+	  schedule: "0 * * * *"
 	  resourcePolicySet:
 		resourceSelectors:
 		- kind: PersistentVolume

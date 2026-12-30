@@ -7,7 +7,7 @@ kind: Cleaner
 metadata:
   name: completed-jobs
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   resourcePolicySet:
     resourceSelectors:
     - kind: Job

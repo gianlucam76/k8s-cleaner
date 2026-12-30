@@ -6,7 +6,7 @@ kind: Cleaner
 metadata:
   name: pods-from-job
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   resourcePolicySet:
     resourceSelectors:
     - kind: Pod

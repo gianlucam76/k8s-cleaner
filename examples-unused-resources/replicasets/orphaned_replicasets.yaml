@@ -9,7 +9,7 @@ kind: Cleaner
 metadata:
   name: orphaned-replicasets
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   resourcePolicySet:
     resourceSelectors:

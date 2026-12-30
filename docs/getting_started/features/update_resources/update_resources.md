@@ -35,7 +35,7 @@ Consider the scenario where we want to update **Service** objects in the `foo` n
 	metadata:
 	  name: cleaner-sample3
 	spec:
-      schedule: "* 0 * * *"
+      schedule: "0 * * * *"
       resourcePolicySet:
         resourceSelectors:
     	- namespace: foo

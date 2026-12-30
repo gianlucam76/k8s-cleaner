@@ -54,6 +54,57 @@ And examples that combine resource state with **live Prometheus metrics**:
 
 ![k8s-cleaner in action](docs/assets/sveltos_roomba.gif)
 
+## Safe by default
+
+A cleanup tool is only useful if you trust it not to remove the wrong thing. Cleaner is built around that.
+
+**Look before you act.** All but four of the examples in this repository ship with `action: Scan`. A Scan evaluates your criteria and reports every match, but changes nothing. Review the result in a [Report](https://gianlucam76.github.io/k8s-cleaner/reports/k8s-cleaner_reports), a [notification](https://gianlucam76.github.io/k8s-cleaner/notifications/notifications) or the dashboard, and switch to `Delete` once the list is what you expect. The other four examples use `Transform` to update workloads.
+
+**Set the action explicitly.** If `action` is omitted, it defaults to `Delete`.
+
+**Cap the damage.** [`blastRadiusLimit`](https://gianlucam76.github.io/k8s-cleaner/getting_started/features/blast_radius_limit/blast_radius_limit) aborts a `Delete` or `Transform` run before anything is touched when too many resources match, for example after a typo in a label filter or a bug in a Lua script. The matches are still reported, so you can see what would have happened.
+
+**Undo the last run.** With [`rollback`](https://gianlucam76.github.io/k8s-cleaner/getting_started/features/rollback/rollback), the state of every resource is captured before it is deleted or transformed, and the most recent execution can be reverted. Only the last execution is kept.
+
+```yaml
+apiVersion: apps.projectsveltos.io/v1alpha1
+kind: Cleaner
+metadata:
+  name: unused-configmaps
+spec:
+  schedule: "0 3 * * *"
+  action: Delete
+  blastRadiusLimit:
+    maxCount: 5
+  rollback:
+    storage: Report
+  notifications:
+  - name: report
+    type: CleanerReport
+  resourcePolicySet:
+    resourceSelectors:
+    - kind: ConfigMap
+      group: ""
+      version: v1
+      namespace: test
+      labelFilters:
+      - key: temporary
+        operation: Equal
+        value: "true"
+```
+
+## Reclaim cluster spend
+
+Resources nobody uses still show up on the bill. These examples find the objects behind it:
+
+- [Unused PersistentVolumeClaims](https://github.com/gianlucam76/k8s-cleaner/tree/main/examples-unused-resources/persistent-volume-claims) and [PersistentVolumes that are not bound](https://github.com/gianlucam76/k8s-cleaner/tree/main/examples-unused-resources/persistent-volumes): storage you pay for by capacity, whether or not a Pod mounts it.
+- [Services with no endpoints](https://github.com/gianlucam76/k8s-cleaner/tree/main/examples-unhealthy-resources/services): a Service of type LoadBalancer keeps its cloud load balancer after the workload behind it is gone.
+- [Nodes with no Pods scheduled](https://github.com/gianlucam76/k8s-cleaner/tree/main/examples-unused-resources/nodes): capacity that runs no workload.
+- [Scheduled scaling](https://github.com/gianlucam76/k8s-cleaner/tree/main/examples-automated-operations/scheduled-scaling): scale labelled workloads down in the evening and back up in the morning.
+- [Time-based deletion](https://github.com/gianlucam76/k8s-cleaner/tree/main/examples-unused-resources/time_based_delete): remove Deployments, StatefulSets and Services once their `cleaner/ttl` annotation expires.
+
+Cleaner does not price anything: it finds the resources, and removes them only when you tell it to. Start with `action: Scan`, read the Report, and decide from there.
+
 ## Features and Capabilities
 
 1️⃣ [**Schedule**](https://gianlucam76.github.io/k8s-cleaner/getting_started/features/schedule/schedule): Specify the frequency at which the k8s-cleaner should scan the cluster and identify stale resources. Utilise the Cron syntax to define recurring schedules.
@@ -112,9 +163,9 @@ Detailed information can be found [here](https://gianlucam76.github.io/k8s-clean
 
 ## Validate Cleaner Configuration
 
-To verify the correctness of the __Cleaner__ configuration, follow the comprehensive instructions provided in the documentation: [here](https://github.com/gianlucam76/k8s-cleaner/blob/main/internal/controller/executor/validate_transform/README.md) and [here](https://github.com/gianlucam76/k8s-cleaner/blob/main/internal/controller/executor/validate_transform/README.md).
+To verify the correctness of the __Cleaner__ configuration, follow the comprehensive instructions provided in the documentation: [ResourceSelector and Transform](https://github.com/gianlucam76/k8s-cleaner/blob/main/internal/controller/executor/validate_transform/README.md) and [aggregatedSelection](https://github.com/gianlucam76/k8s-cleaner/blob/main/internal/controller/executor/validate_aggregatedselection/README.md).
 
-In essence, the Cleaner YAML file alongside the YAML files representing matching and non-matching resources need to get provided, and then by executing the simple ```make ut``` command the resutls will appear. This will validate whether your configuration correctly identifies and manages the desired resources.
+In essence, the Cleaner YAML file alongside the YAML files representing matching and non-matching resources need to get provided, and then by executing the simple ```make test``` command the results will appear. This will validate whether your configuration correctly identifies and manages the desired resources.
 
 ## Contribute
 

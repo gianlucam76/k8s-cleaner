@@ -7,7 +7,7 @@ kind: Cleaner
 metadata:
   name: scale-down-high-restart-deployment
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Transform
   transform: |
     -- Set replicas to 0

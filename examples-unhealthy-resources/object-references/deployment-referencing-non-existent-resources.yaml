@@ -8,7 +8,7 @@ kind: Cleaner
 metadata:
   name: deployment-referencing-non-existent-resources
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   notifications:
   - name: report

@@ -5,7 +5,7 @@ kind: Cleaner
 metadata:
   name: unbound-persistent-volumes
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   resourcePolicySet:
     resourceSelectors:
     - kind: PersistentVolume

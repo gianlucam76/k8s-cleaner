@@ -31,7 +31,7 @@ The example below, provides a definition of eliminating **Deployments** in the `
     metadata:
       name: cleaner-sample1
     spec:
-      schedule: "* 0 * * *" # Runs every day at midnight
+      schedule: "0 * * * *" # Runs every hour
       resourcePolicySet:
         resourceSelectors:
         - namespace: test

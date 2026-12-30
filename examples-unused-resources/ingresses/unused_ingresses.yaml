@@ -9,7 +9,7 @@ kind: Cleaner
 metadata:
   name: stale-ingresses
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   resourcePolicySet:
     resourceSelectors:
