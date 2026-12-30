@@ -56,6 +56,7 @@ nav:
       - Example - Scale Down on High Error Rate / Restart on Memory Saturation: 'getting_started/examples/metrics/metric_based_selection.md'
     - Event and Log-based Selection:
       - Example - Repeated FailedMount Events / OOM in Previous Container Log: 'getting_started/examples/events_logs/events_logs_selection.md'
+  - Common Mistakes: 'getting_started/common_mistakes.md'
 - Reports: 'reports/k8s-cleaner_reports.md'
 - Notifications: 'notifications/notifications.md'
 - Blogs and videos: 'resources/blogs.md'

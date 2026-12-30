@@ -68,66 +68,70 @@ The Cleaner instance will delete the Pod but do not the Job.
 
     ```yaml
     ---
+    # This Cleaner instance finds any Pod that:
+    # - has been running for longer than one hour (3600 seconds)
+    # - was created by a Job
+    # This does not delete the Job.
     apiVersion: apps.projectsveltos.io/v1alpha1
     kind: Cleaner
     metadata:
-    name: pods-from-job
+      name: pods-from-job
     spec:
-    schedule: "0 * * * *"
-    resourcePolicySet:
+      schedule: "0 * * * *"
+      resourcePolicySet:
         resourceSelectors:
         - kind: Pod
-        group: ""
-        version: v1
-        evaluate: |
+          group: ""
+          version: v1
+          evaluate: |
             --  Convert creationTimestamp "2023-12-12T09:35:56Z"
             function convertTimestampString(timestampStr)
-            local convertedTimestamp = string.gsub(
+              local convertedTimestamp = string.gsub(
                 timestampStr,
                 '(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)Z',
                 function(y, mon, d, h, mi, s)
-                return os.time({
+                  return os.time({
                     year = tonumber(y),
                     month = tonumber(mon),
                     day = tonumber(d),
                     hour = tonumber(h),
                     min = tonumber(mi),
                     sec = tonumber(s)
-                })
+                  })
                 end
-            )
-            return convertedTimestamp
+              )
+              return convertedTimestamp
             end
 
             function evaluate()
-            hs = {}
-            hs.matching = false
+              hs = {}
+              hs.matching = false
 
-            currentTime = os.time()
+              currentTime = os.time()
 
-            creationTimestamp = convertTimestampString(obj.metadata.creationTimestamp)
+              creationTimestamp = convertTimestampString(obj.metadata.creationTimestamp)
 
-            hs.message = creationTimestamp
-            print('creationTimestamp: ' .. creationTimestamp)
-            print('currentTime: ' .. currentTime)
+              hs.message = creationTimestamp
+              print('creationTimestamp: ' .. creationTimestamp)
+              print('currentTime: ' .. currentTime)
 
-            timeDifference = os.difftime(currentTime, tonumber(creationTimestamp))
+              timeDifference = os.difftime(currentTime, tonumber(creationTimestamp))
 
-            print('timeDifference: ' .. timeDifference)
+              print('timeDifference: ' .. timeDifference)
 
-            -- if pod has been running for over an hour
-            if timeDifference > 3600 then
+              -- if pod has been running for over an hour
+              if timeDifference > 3600 then
                 if obj.metadata.ownerReferences ~= nil then
-                for _, owner in ipairs(obj.metadata.ownerReferences) do
+                  for _, owner in ipairs(obj.metadata.ownerReferences) do
                     if owner.kind == "Job" and owner.apiVersion == "batch/v1" then
-                    hs.matching = true
+                      hs.matching = true
                     end
+                  end
                 end
-                end
-            end
+              end
 
 
-            return hs
+              return hs
             end
-    action: Delete
+      action: Delete
     ```
