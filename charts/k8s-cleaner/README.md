@@ -10,7 +10,7 @@ The chart is under active development and may contain bugs/unfinished documentat
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | gianlucam76 |  |  |
 | oliverbaehler |  |  |
