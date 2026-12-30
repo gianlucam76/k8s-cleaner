@@ -1,0 +1,129 @@
+# This cleaner:
+# - runs at 3AM every Sunday
+# - finds all Deployments/StatefulSets/DaemonSets with the label "rollout-restart: weekly"
+#
+# For any such resource it triggers a rolling restart, exactly what
+# `kubectl rollout restart` does: it sets the annotation
+# "kubectl.kubernetes.io/restartedAt" in the Pod template, so the controller rolls out
+# new Pods following the resource's own update strategy (maxUnavailable, PodDisruptionBudgets...).
+#
+# Useful to pick up a rotated Secret or ConfigMap mounted as environment variable, to refresh
+# a certificate loaded at startup, or to recycle processes that slowly leak memory.
+#
+# A resource restarted less than `minDaysBetweenRestarts` days ago is skipped, so
+# running the Cleaner twice (a manual trigger, a restart of the controller) does not
+# roll the same workload twice.
+# Resources scaled to zero are skipped as well.
+#
+# To opt a workload in:
+#   kubectl label deployment <name> -n <namespace> rollout-restart=weekly
+#
+# If the workload is managed by a GitOps tool (Argo CD, Flux) that reverts changes not in git,
+# make it ignore the annotation, otherwise the tool removes it and triggers a second rollout.
+apiVersion: apps.projectsveltos.io/v1alpha1
+kind: Cleaner
+metadata:
+  name: weekly-rollout-restart
+spec:
+  schedule: "0 3 * * 0"
+  action: Transform
+  transform: |
+    -- Set the same annotation `kubectl rollout restart` sets in the Pod template
+    function transform()
+      hs = {}
+
+      if obj.spec.template.metadata == nil then
+        obj.spec.template.metadata = {}
+      end
+      if obj.spec.template.metadata.annotations == nil then
+        obj.spec.template.metadata.annotations = {}
+      end
+
+      obj.spec.template.metadata.annotations["kubectl.kubernetes.io/restartedAt"] = os.date("!%Y-%m-%dT%H:%M:%SZ")
+
+      hs.resource = obj
+      return hs
+    end
+  resourcePolicySet:
+    resourceSelectors:
+    - kind: Deployment
+      group: "apps"
+      version: v1
+      labelFilters:
+      - key: rollout-restart
+        operation: Equal
+        value: weekly
+    - kind: StatefulSet
+      group: "apps"
+      version: v1
+      labelFilters:
+      - key: rollout-restart
+        operation: Equal
+        value: weekly
+    - kind: DaemonSet
+      group: "apps"
+      version: v1
+      labelFilters:
+      - key: rollout-restart
+        operation: Equal
+        value: weekly
+    aggregatedSelection: |
+      -- A resource restarted more recently than this is skipped
+      local minDaysBetweenRestarts = 6
+
+      -- Convert timestamp "2023-12-12T09:35:56Z" to epoch seconds
+      -- (assuming the Cleaner Pod runs in UTC, the default)
+      function toEpoch(timestamp)
+        local y, mon, d, h, mi, s = string.match(timestamp, '(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)Z')
+        if y == nil then
+          return nil
+        end
+        return os.time({
+          year = tonumber(y),
+          month = tonumber(mon),
+          day = tonumber(d),
+          hour = tonumber(h),
+          min = tonumber(mi),
+          sec = tonumber(s)
+        })
+      end
+
+      function isScaledToZero(resource)
+        return resource.spec.replicas ~= nil and resource.spec.replicas == 0
+      end
+
+      function wasRestartedRecently(resource)
+        local template = resource.spec.template
+        if template.metadata == nil or template.metadata.annotations == nil then
+          return false
+        end
+
+        local restartedAt = template.metadata.annotations["kubectl.kubernetes.io/restartedAt"]
+        if restartedAt == nil then
+          return false
+        end
+
+        local restartedAtEpoch = toEpoch(restartedAt)
+        if restartedAtEpoch == nil then
+          return false
+        end
+
+        return os.difftime(os.time(), restartedAtEpoch) < minDaysBetweenRestarts * 24 * 60 * 60
+      end
+
+      function evaluate()
+        local hs = {}
+
+        local resourcesToRestart = {}
+
+        for _, resource in ipairs(resources) do
+          if not isScaledToZero(resource) and not wasRestartedRecently(resource) then
+            table.insert(resourcesToRestart, {resource = resource})
+          end
+        end
+
+        if #resourcesToRestart > 0 then
+          hs.resources = resourcesToRestart
+        end
+        return hs
+      end

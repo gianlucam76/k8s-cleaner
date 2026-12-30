@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: never-restarted
+  namespace: a
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: restarted-long-ago
+  namespace: a
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: template-without-metadata
+  namespace: a
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+  namespace: a
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+  namespace: a

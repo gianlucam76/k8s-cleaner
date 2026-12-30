@@ -1,0 +1,105 @@
+# This Cleaner instance finds all RoleBindings and ClusterRoleBindings whose
+# subjects are all ServiceAccounts that no longer exist.
+#
+# Such a binding grants nothing today, but it is a latent risk: if a ServiceAccount
+# with the same name and namespace is created again (a new deployment, a namespace
+# restored from backup), it silently inherits the permissions.
+#
+# A binding is selected only if:
+# - it has at least one subject
+# - every subject is of kind ServiceAccount
+# - none of those ServiceAccounts exist
+#
+# A binding with at least one other kind of subject (User, Group), or with at least one
+# ServiceAccount that still exists, is never selected: deleting it would remove
+# access that is still in use.
+#
+# Bindings with a name starting with "system:" are skipped, they are managed by Kubernetes.
+#
+# This looks at what exists when the Cleaner runs. A binding can legitimately be created
+# before the ServiceAccount it refers to (for instance by a controller that creates the
+# ServiceAccount later): review the results before switching action to Delete.
+apiVersion: apps.projectsveltos.io/v1alpha1
+kind: Cleaner
+metadata:
+  name: orphaned-rolebindings
+spec:
+  schedule: "0 0 * * *"
+  action: Scan
+  resourcePolicySet:
+    resourceSelectors:
+    - kind: ServiceAccount
+      group: ""
+      version: v1
+    - kind: RoleBinding
+      group: "rbac.authorization.k8s.io"
+      version: v1
+    - kind: ClusterRoleBinding
+      group: "rbac.authorization.k8s.io"
+      version: v1
+    aggregatedSelection: |
+      function getKey(namespace, name)
+        return namespace .. "/" .. name
+      end
+
+      function isSystemBinding(name)
+        return string.sub(name, 1, 7) == "system:"
+      end
+
+      -- Returns the keys of the ServiceAccount subjects that do not exist.
+      -- Returns nil if the binding has no subjects or if any subject is not
+      -- a ServiceAccount, or any of its ServiceAccounts still exists.
+      function getMissingServiceAccounts(binding, serviceAccounts)
+        if binding.subjects == nil or #binding.subjects == 0 then
+          return nil
+        end
+
+        local missing = {}
+        for _, subject in ipairs(binding.subjects) do
+          if subject.kind ~= "ServiceAccount" or subject.namespace == nil then
+            return nil
+          end
+
+          local key = getKey(subject.namespace, subject.name)
+          if serviceAccounts[key] then
+            return nil
+          end
+          table.insert(missing, key)
+        end
+
+        return missing
+      end
+
+      function evaluate()
+        local hs = {}
+        hs.message = ""
+
+        local serviceAccounts = {}
+        local bindings = {}
+
+        for _, resource in ipairs(resources) do
+          local kind = resource.kind
+          if kind == "ServiceAccount" then
+            serviceAccounts[getKey(resource.metadata.namespace, resource.metadata.name)] = true
+          elseif kind == "RoleBinding" or kind == "ClusterRoleBinding" then
+            table.insert(bindings, resource)
+          end
+        end
+
+        local orphanedBindings = {}
+
+        for _, binding in ipairs(bindings) do
+          if not isSystemBinding(binding.metadata.name) then
+            local missing = getMissingServiceAccounts(binding, serviceAccounts)
+            if missing ~= nil then
+              local message = "ServiceAccounts not found: " .. table.concat(missing, ", ")
+              table.insert(orphanedBindings, {resource = binding, message = message})
+            end
+          end
+        end
+
+        if #orphanedBindings > 0 then
+          hs.resources = orphanedBindings
+        end
+        return hs
+      end

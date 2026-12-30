@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: stuck
+  deletionTimestamp: "2020-01-01T00:00:00Z"
+  finalizers:
+  - example.com/cleanup
+spec:
+  finalizers:
+  - kubernetes
+status:
+  phase: Terminating
+  conditions:
+  - type: NamespaceContentRemaining
+    status: "True"
+    reason: SomeResourcesRemain
+    message: 'Some resources are remaining: widgets.example.com has 2 resource instances'
+  - type: NamespaceFinalizersRemaining
+    status: "True"
+    reason: SomeFinalizersRemain
+    message: 'Some content in the namespace has finalizers remaining: example.com/cleanup in 2 resource instances'
+  - type: NamespaceDeletionDiscoveryFailure
+    status: "False"
+    reason: ResourcesDiscovered
+    message: All resources successfully discovered
