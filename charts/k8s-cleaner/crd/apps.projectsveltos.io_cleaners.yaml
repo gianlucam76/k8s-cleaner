@@ -3,7 +3,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.20.1
+    controller-gen.kubebuilder.io/version: v0.23.0
   name: cleaners.apps.projectsveltos.io
 spec:
   group: apps.projectsveltos.io
@@ -14,7 +14,27 @@ spec:
     singular: cleaner
   scope: Cluster
   versions:
-  - name: v1alpha1
+  - additionalPrinterColumns:
+    - jsonPath: .spec.action
+      name: Action
+      type: string
+    - jsonPath: .spec.schedule
+      name: Schedule
+      type: string
+    - jsonPath: .status.lastRunTime
+      name: Last Run
+      type: date
+    - jsonPath: .status.nextScheduleTime
+      name: Next Run
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    - jsonPath: .status.failureMessage
+      name: Failure
+      priority: 1
+      type: string
+    name: v1alpha1
     schema:
       openAPIV3Schema:
         description: Cleaner is the Schema for the cleaners API
@@ -50,6 +70,26 @@ spec:
                 - Transform
                 - Scan
                 type: string
+              blastRadiusLimit:
+                description: |-
+                  BlastRadiusLimit, when set, aborts Delete/Transform actions if the number of
+                  matching resources exceeds the configured limit. This does not apply when
+                  Action is Scan. Matching resources are still reported via Notifications and
+                  StoreResourcePath so the run can be inspected.
+                properties:
+                  maxCount:
+                    description: MaxCount aborts the run if more than this many resources
+                      match.
+                    type: integer
+                  maxPercentage:
+                    description: |-
+                      MaxPercentage aborts the run if the matching resources are more than this
+                      percentage of all resources considered by the ResourceSelectors (i.e., before
+                      label/Lua filtering narrows them down).
+                    maximum: 100
+                    minimum: 1
+                    type: integer
+                type: object
               deleteOptions:
                 description: |-
                   DeleteOption is some configuration that modifies options for a delete request.
@@ -184,16 +224,29 @@ spec:
                             above criteria.
                             Must return struct with field "matching" representing whether
                             object is a match and an optional "message" field.
+                            The global metrics table is available when MetricSource is set.
+                            The global events table is available when IncludeEvents is set.
+                            The global logs (and logsByContainer) table is available when LogSource is set.
                           type: string
                         excludeDeleted:
                           default: true
                           description: |-
                             ExcludeDeleted if set (default value), exclude resources marked as
                             deleted. If set to false, k8s-cleaner will consider also resources marked as deleted.
+                            This is a pointer so an explicit false is not dropped when the object is
+                            serialized: a false that is dropped gets the default value (true) again.
                           type: boolean
                         group:
                           description: Group of the resource deployed in the Cluster.
                           type: string
+                        includeEvents:
+                          default: false
+                          description: |-
+                            IncludeEvents, when true, fetches recent Events involving each candidate
+                            resource before it is evaluated. Results are exposed to the Evaluate
+                            script via the global events table: an array of
+                            {reason, message, type, count, lastTimestamp}.
+                          type: boolean
                         kind:
                           description: Kind of the resource deployed in the Cluster.
                           minLength: 1
@@ -222,6 +275,95 @@ spec:
                             - operation
                             type: object
                           type: array
+                        logSource:
+                          description: |-
+                            LogSource configures fetching container log tails before evaluation.
+                            Applies only when this ResourceSelector's Kind is Pod. Results are exposed
+                            to the Evaluate script via the global logs table (every selected container's tail
+                            concatenated into one string) and logsByContainer table (container name -> tail
+                            string).
+                          properties:
+                            containers:
+                              description: |-
+                                Containers restricts which containers' logs are fetched.
+                                Empty means every container in the Pod.
+                              items:
+                                type: string
+                              type: array
+                            previous:
+                              default: false
+                              description: |-
+                                Previous additionally fetches, for every selected container that has
+                                restarted (RestartCount > 0), the log of its previous instance. Useful
+                                to inspect why a container in CrashLoopBackOff last exited.
+                              type: boolean
+                            tailLines:
+                              default: 50
+                              description: TailLines is the number of most recent
+                                log lines fetched per container.
+                              format: int64
+                              type: integer
+                          type: object
+                        metricQueries:
+                          description: |-
+                            MetricQueries is a list of PromQL instant queries to execute against
+                            MetricSource. Each result is a scalar accessible in the Evaluate script
+                            via metrics["<name>"].
+                          items:
+                            description: |-
+                              MetricQuery binds a PromQL instant-query result to a name the Evaluate
+                              script can reference via the global metrics table (e.g. metrics["errorRate"]).
+                            properties:
+                              name:
+                                description: Name is the key under which the scalar
+                                  result is available in the script.
+                                minLength: 1
+                                type: string
+                              query:
+                                description: Query is a PromQL instant-query expression.
+                                minLength: 1
+                                type: string
+                            required:
+                            - name
+                            - query
+                            type: object
+                          type: array
+                        metricSource:
+                          description: |-
+                            MetricSource identifies a Prometheus-compatible endpoint to query before
+                            evaluating each resource. Results are exposed to the Evaluate script via
+                            the global metrics table (e.g. metrics["myQuery"]).
+                          properties:
+                            path:
+                              description: |-
+                                Path is the HTTP path for Prometheus instant queries.
+                                Defaults to api/v1/query when empty.
+                              type: string
+                            secretRef:
+                              description: |-
+                                SecretRef optionally references a Secret containing credentials to
+                                authenticate against the endpoint.
+                                Supported keys: "token" (bearer), "username"+"password" (basic auth).
+                              properties:
+                                name:
+                                  description: name is unique within a namespace to
+                                    reference a secret resource.
+                                  type: string
+                                namespace:
+                                  description: namespace defines the space within
+                                    which the secret name must be unique.
+                                  type: string
+                              type: object
+                              x-kubernetes-map-type: atomic
+                            url:
+                              description: |-
+                                URL is the base HTTP(S) address of the Prometheus-compatible endpoint
+                                (e.g. http://prometheus.monitoring.svc:9090).
+                              minLength: 1
+                              type: string
+                          required:
+                          - url
+                          type: object
                         namespace:
                           description: |-
                             Namespace of the resource deployed in the  Cluster.
@@ -241,6 +383,21 @@ spec:
                     type: array
                 required:
                 - resourceSelectors
+                type: object
+              rollback:
+                description: |-
+                  Rollback, when set, captures the pre-action state of resources affected by
+                  a Delete or Transform action, so the most recent execution can be reverted.
+                  Capturing this state requires a CleanerReport Notification to also be
+                  configured, since captured resources are persisted on the Report instance.
+                properties:
+                  storage:
+                    default: Report
+                    description: Storage indicates where captured resources are persisted
+                      for rollback.
+                    enum:
+                    - Report
+                    type: string
                 type: object
               schedule:
                 description: Schedule in Cron format, see https://en.wikipedia.org/wiki/Cron.

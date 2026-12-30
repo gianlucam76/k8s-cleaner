@@ -56,6 +56,9 @@ TOOLS_BIN_DIR := $(abspath $(TOOLS_DIR)/$(BIN_DIR))
 GOBUILD=go build
 
 GENERATED_FILES:=./manifest/manifest.yaml
+# The Helm chart ships its own copy of the CRDs. It is kept in sync by 'make manifests'.
+# Not part of GENERATED_FILES: 'make clean' removes everything listed there.
+CHART_CRD_DIR:=./charts/k8s-cleaner/crd
 
 ## Tool Binaries
 CONTROLLER_GEN := $(TOOLS_BIN_DIR)/controller-gen
@@ -134,6 +137,7 @@ manifests: $(CONTROLLER_GEN) $(KUSTOMIZE) $(ENVSUBST) fmt generate ## Generate W
 	$(CONTROLLER_GEN) rbac:roleName=controller-role crd webhook paths="./..." output:crd:artifacts:config=config/crd/bases
 	MANIFEST_IMG=$(CONTROLLER_IMG) MANIFEST_TAG=$(TAG) $(MAKE) set-manifest-image
 	$(KUSTOMIZE) build config/default | $(ENVSUBST) > manifest/manifest.yaml
+	cp config/crd/bases/apps.projectsveltos.io_*.yaml $(CHART_CRD_DIR)/
 
 .PHONY: generate
 generate: $(CONTROLLER_GEN) ## Generate code containing DeepCopy, DeepCopyInto, and DeepCopyObject method implementations.
@@ -157,8 +161,8 @@ govulncheck: $(GOVULNCHECK)
 	$(GOVULNCHECK) ./...
 
 .PHONY: check-manifests
-check-manifests: manifests ## Verify manifests file is up to date
-	test `git status --porcelain $(GENERATED_FILES) | grep -cE '(^\?)|(^ M)'` -eq 0 || (echo "The manifest file changed, please 'make manifests' and commit the results"; exit 1)
+check-manifests: manifests ## Verify manifests file and the Helm chart CRDs are up to date
+	test `git status --porcelain $(GENERATED_FILES) $(CHART_CRD_DIR) | grep -cE '(^\?)|(^ M)'` -eq 0 || (echo "The manifest file or the Helm chart CRDs changed, please 'make manifests' and commit the results"; exit 1)
 
 ifeq ($(shell go env GOOS),darwin) # Use the darwin/amd64 binary until an arm64 version is available
 KUBEBUILDER_ASSETS ?= $(shell $(SETUP_ENVTEST) use --use-env -p path --arch amd64 $(KUBEBUILDER_ENVTEST_KUBERNETES_VERSION))
