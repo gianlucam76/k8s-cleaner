@@ -372,6 +372,12 @@ type CleanerStatus struct {
 //+kubebuilder:object:root=true
 //+kubebuilder:resource:path=cleaners,scope=Cluster
 //+kubebuilder:subresource:status
+//+kubebuilder:printcolumn:name="Action",type="string",JSONPath=".spec.action"
+//+kubebuilder:printcolumn:name="Schedule",type="string",JSONPath=".spec.schedule"
+//+kubebuilder:printcolumn:name="Last Run",type="date",JSONPath=".status.lastRunTime"
+//+kubebuilder:printcolumn:name="Next Run",type="string",JSONPath=".status.nextScheduleTime"
+//+kubebuilder:printcolumn:name="Age",type="date",JSONPath=".metadata.creationTimestamp"
+//+kubebuilder:printcolumn:name="Failure",type="string",JSONPath=".status.failureMessage",priority=1
 
 // Cleaner is the Schema for the cleaners API
 type Cleaner struct {

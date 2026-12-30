@@ -48,4 +48,4 @@ The example below, provides a definition of eliminating **Deployments** in the `
       action: Scan
 	```
 
-By setting the **Action** field to **Scan**, we can safely test the Cleaner's filtering logic without affecting your actual deployment configurations. Once we are confident in the filtering criteria, you can set the **Action** to **delete** or **modify**.
+By setting the **Action** field to **Scan**, we can safely test the Cleaner's filtering logic without affecting your actual deployment configurations. Once we are confident in the filtering criteria, you can set the **Action** to **Delete** or **Transform**.

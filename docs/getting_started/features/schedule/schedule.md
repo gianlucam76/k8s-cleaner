@@ -48,19 +48,19 @@ The k8s-cleaner is able to accept the below schedule formats.
       resourcePolicySet:
         resourceSelectors:
         - kind: Job
-            group: "batch"
-            version: v1
-            evaluate: |
-              function evaluate()
-                hs = {}
-                hs.matching = false
-                if obj.status ~= nil then
-                  if obj.status.completionTime ~= nil and obj.status.succeeded > 0 then
-                    hs.matching = true
-                  end
+          group: "batch"
+          version: v1
+          evaluate: |
+            function evaluate()
+              hs = {}
+              hs.matching = false
+              if obj.status ~= nil then
+                if obj.status.completionTime ~= nil and obj.status.succeeded > 0 then
+                  hs.matching = true
                 end
-                return hs
               end
+              return hs
+            end
       action: Delete    
     ```
 

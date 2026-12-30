@@ -7,6 +7,9 @@
 # - store current replicas in the annotation "previous-replicas"
 # - set their replicas to zero (scale down and pause)
 #
+# Resources that already have zero replicas are skipped: running the Cleaner again must not
+# overwrite "previous-replicas" with 0, as the scale up would then restore 0 replicas.
+#
 apiVersion: apps.projectsveltos.io/v1alpha1
 kind: Cleaner
 metadata:
@@ -62,7 +65,7 @@ spec:
         local resourceToPause = {}
 
         for _, resource in ipairs(resources) do
-          if hasPauseAnnotation(resource) then
+          if hasPauseAnnotation(resource) and resource.spec.replicas ~= 0 then
             table.insert(resourceToPause, {resource = resource})
           end
         end

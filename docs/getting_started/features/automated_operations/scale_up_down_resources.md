@@ -23,81 +23,81 @@ The example below demonstrates how to automatically scale down Deployments, Daem
 !!! example "Example - Pause"
 
     ```yaml
-    # The defintion:
+    ---
+    # This cleaner:
     # - runs at 8PM every day
     # - finds all Deployments/StatefulSet/DaemonSet with
     # annotation "pause-resume"
     #
-    # For matched resources: 
-    # - stores current replicas in the annotation "previous-replicas"
-    # - sets their replicas to zero (scale down and pause)
+    # For any such resource: 
+    # - store current replicas in the annotation "previous-replicas"
+    # - set their replicas to zero (scale down and pause)
     #
-    ---
-    	apiVersion: apps.projectsveltos.io/v1alpha1
-	kind: Cleaner
-	metadata:
-	  name: scale-down-deployment-statefulset-daemonset
-	spec:
-	  schedule: "0 20 * * *"
-	  action: Transform
-	  transform: |
-		-- Set replicas to 0
-		function transform()
-		  hs = {}
+    apiVersion: apps.projectsveltos.io/v1alpha1
+    kind: Cleaner
+    metadata:
+      name: scale-down-deployment-statefulset-daemonset
+    spec:
+      schedule: "0 20 * * *"
+      action: Transform
+      transform: |
+        -- Set replicas to 0
+        function transform()
+          hs = {}
 
-		  if obj.metadata.annotations == nil then
-			obj.metadata.annotations = {}
-		  end
-		  -- store in the annotation current replicas value
-		  obj.metadata.annotations["previous-replicas"] = tostring(obj.spec.replicas)
-		  
-		  -- reset replicas to 0
-		  obj.spec.replicas = 0
-		  
-		  hs.resource = obj
-		  return hs
-		end  
-	  resourcePolicySet:
-		resourceSelectors:
-		- kind: Deployment
-		  group: apps
-		  version: v1
-		- kind: StatefulSet
-		  group: "apps"
-		  version: v1
-		- kind: DaemonSet
-		  group: "apps"
-		  version: v1
-		aggregatedSelection: |
-		  function evaluate()
-			local hs = {}
+          if obj.metadata.annotations == nil then
+            obj.metadata.annotations = {}
+          end
+          -- store in the annotation current replicas value
+          obj.metadata.annotations["previous-replicas"] = tostring(obj.spec.replicas)
 
-			-- returns true if object has annotaiton "pause-resume" 
-			function hasPauseAnnotation(obj)
-			  if obj.metadata.annotations ~= nil then
-				if obj.metadata.annotations["pause-resume"] then
-				  return true
-				end
+          -- reset replicas to 0
+          obj.spec.replicas = 0
 
-				return false
-			  end
+          hs.resource = obj
+          return hs
+        end  
+      resourcePolicySet:
+        resourceSelectors:
+        - kind: Deployment
+          group: apps
+          version: v1
+        - kind: StatefulSet
+          group: "apps"
+          version: v1
+        - kind: DaemonSet
+          group: "apps"
+          version: v1
+        aggregatedSelection: |
+          function evaluate()
+            local hs = {}
 
-			  return
-			end
+            -- returns true if object has annotaiton "pause-resume" 
+            function hasPauseAnnotation(obj)
+              if obj.metadata.annotations ~= nil then
+                if obj.metadata.annotations["pause-resume"] then
+                  return true
+                end
 
-			local resourceToPause = {}
+                return false
+              end
 
-			for _, resource in ipairs(resources) do
-			  if hasPauseAnnotation(resource) then
-				table.insert(resourceToPause, {resource = resource})
-			  end
-			end
+              return
+            end
 
-			if #resourceToPause > 0 then
-			  hs.resources = resourceToPause
-			end
-			return hs
-		  end   
+            local resourceToPause = {}
+
+            for _, resource in ipairs(resources) do
+              if hasPauseAnnotation(resource) and resource.spec.replicas ~= 0 then
+                table.insert(resourceToPause, {resource = resource})
+              end
+            end
+
+            if #resourceToPause > 0 then
+              hs.resources = resourceToPause
+            end
+            return hs
+          end   
     ```
 
 ### Resume YAML Definition
@@ -107,77 +107,77 @@ As we defined the pause action for specific resources, during peak times, we wou
 !!! example "Example - Resume"
 
     ```yaml
-    # The cleaner:
+    ---
+    # This cleaner:
     # - runs at 8AM every day
     # - finds all Deployments/StatefulSet/DaemonSet with
     # annotation "pause-resume"
     #
-    # For matched resources: 
-    # - gets the old replicas in the annotation "previous-replicas"
-    # - sets the replicas to such value found above (scale deployment/statefulset/daemonset up)
+    # For any such resource: 
+    # - get old replicas in the annotation "previous-replicas"
+    # - set their replicas to such value (scale deployment/statefulset/daemonset up)
     #
-    ---
-	apiVersion: apps.projectsveltos.io/v1alpha1
-	kind: Cleaner
-	metadata:
-	  name: scale-up-deployment-statefulset-daemonset
-	spec:
-	  schedule: "0 8 * * *"
-	  action: Transform
-	  transform: |
-	    -- Set replicas to 0
-	    function transform()
-	      hs = {}
-	      if obj.metadata.annotations == nil then
-		return
-	      end
-	      if not obj.metadata.annotations["previous-replicas"] then
-		return
-	      end
-	      -- reset replicas
-	      obj.spec.replicas = tonumber(obj.metadata.annotations["previous-replicas"])
-	      hs.resource = obj
-	      return hs
-	    end  
-	  resourcePolicySet:
-	    resourceSelectors:
-	    - kind: Deployment
-	      group: apps
-	      version: v1
-	    - kind: StatefulSet
-	      group: "apps"
-	      version: v1
-	    - kind: DaemonSet
-	      group: "apps"
-	      version: v1
-	    aggregatedSelection: |
-	      function evaluate()
-		local hs = {}
+    apiVersion: apps.projectsveltos.io/v1alpha1
+    kind: Cleaner
+    metadata:
+      name: scale-up-deployment-statefulset-daemonset
+    spec:
+      schedule: "0 8 * * *"
+      action: Transform
+      transform: |
+        -- Set replicas to 0
+        function transform()
+          hs = {}
+          if obj.metadata.annotations == nil then
+            return
+          end
+          if not obj.metadata.annotations["previous-replicas"] then
+            return
+          end
+          -- reset replicas
+          obj.spec.replicas = tonumber(obj.metadata.annotations["previous-replicas"])
+          hs.resource = obj
+          return hs
+        end  
+      resourcePolicySet:
+        resourceSelectors:
+        - kind: Deployment
+          group: apps
+          version: v1
+        - kind: StatefulSet
+          group: "apps"
+          version: v1
+        - kind: DaemonSet
+          group: "apps"
+          version: v1
+        aggregatedSelection: |
+          function evaluate()
+            local hs = {}
 
-		-- returns true if object has annotaiton "pause-resume" 
-		function hasPauseAnnotation(obj)
-		  if obj.metadata.annotations ~= nil then
-		    if obj.metadata.annotations["pause-resume"] then
-		      return true
-		    end
+            -- returns true if object has annotaiton "pause-resume" 
+            function hasPauseAnnotation(obj)
+              if obj.metadata.annotations ~= nil then
+                if obj.metadata.annotations["pause-resume"] then
+                  return true
+                end
 
-		    return false
-		  end
+                return false
+              end
 
-		  return false
-		end
+              return false
+            end
 
-		local resourceToUnPause = {}
+            local resourceToUnPause = {}
 
-		for _, resource in ipairs(resources) do
-		  if hasPauseAnnotation(resource) then
-		    table.insert(resourceToUnPause, {resource = resource})
-		  end
-		end
+            for _, resource in ipairs(resources) do
+              if hasPauseAnnotation(resource) then
+                table.insert(resourceToUnPause, {resource = resource})
+              end
+            end
 
-		if #resourceToUnPause > 0 then
-		  hs.resources = resourceToUnPause
-		end
-		return hs
-	      end   
+            if #resourceToUnPause > 0 then
+              hs.resources = resourceToUnPause
+            end
+            return hs
+          end   
     ```
