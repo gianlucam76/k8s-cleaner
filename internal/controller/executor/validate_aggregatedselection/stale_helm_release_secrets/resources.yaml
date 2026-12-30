@@ -1,0 +1,374 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v1
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: superseded
+    version: "1"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v2
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: failed
+    version: "2"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v3
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: superseded
+    version: "3"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v4
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: superseded
+    version: "4"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v5
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: superseded
+    version: "5"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v6
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: superseded
+    version: "6"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v7
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: superseded
+    version: "7"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v8
+  namespace: apps
+  labels:
+    name: web
+    owner: helm
+    status: deployed
+    version: "8"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v1
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: superseded
+    version: "1"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v2
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: deployed
+    version: "2"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v3
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: failed
+    version: "3"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v4
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: failed
+    version: "4"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v5
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: failed
+    version: "5"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v6
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: failed
+    version: "6"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v7
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: failed
+    version: "7"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v8
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: failed
+    version: "8"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.legacy.v9
+  namespace: apps
+  labels:
+    name: legacy
+    owner: helm
+    status: failed
+    version: "9"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.job.v1
+  namespace: apps
+  labels:
+    name: job
+    owner: helm
+    status: pending-install
+    version: "1"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.job.v2
+  namespace: apps
+  labels:
+    name: job
+    owner: helm
+    status: superseded
+    version: "2"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.job.v3
+  namespace: apps
+  labels:
+    name: job
+    owner: helm
+    status: superseded
+    version: "3"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.job.v4
+  namespace: apps
+  labels:
+    name: job
+    owner: helm
+    status: superseded
+    version: "4"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.job.v5
+  namespace: apps
+  labels:
+    name: job
+    owner: helm
+    status: superseded
+    version: "5"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.job.v6
+  namespace: apps
+  labels:
+    name: job
+    owner: helm
+    status: superseded
+    version: "6"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.job.v7
+  namespace: apps
+  labels:
+    name: job
+    owner: helm
+    status: deployed
+    version: "7"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v1
+  namespace: other
+  labels:
+    name: web
+    owner: helm
+    status: superseded
+    version: "1"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sh.helm.release.v1.web.v2
+  namespace: other
+  labels:
+    name: web
+    owner: helm
+    status: deployed
+    version: "2"
+type: helm.sh/release.v1
+data:
+  release: dGVzdA==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: plain
+  namespace: apps
+  labels:
+    owner: helm
+type: Opaque
+data:
+  key: dGVzdA==

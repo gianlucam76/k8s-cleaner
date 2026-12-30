@@ -1,0 +1,92 @@
+# This Cleaner instance finds all Namespaces that have been in Terminating state
+# for longer than `stuckAfterMinutes`.
+#
+# A Namespace is deleted only once everything in it is gone. It stays in Terminating
+# state when something prevents that: a finalizer nobody removes (often a CRD or its
+# controller deleted before its custom resources), an unavailable API service that
+# makes API discovery fail, or an object that cannot be deleted.
+#
+# For each Namespace found, the message reports what Kubernetes itself says is blocking
+# the deletion: the Namespace conditions that are true (NamespaceContentRemaining,
+# NamespaceFinalizersRemaining, NamespaceDeletionDiscoveryFailure, ...) and the
+# finalizers still set on the Namespace.
+#
+# action is Scan: finding why a Namespace is stuck needs a human. The Namespace is already
+# being deleted, and removing finalizers by hand can leave orphaned resources behind.
+#
+# excludeDeleted must be false: a Terminating Namespace is, by definition, marked as deleted
+# and would otherwise be skipped.
+#
+# The time is computed assuming the Cleaner Pod runs in UTC (the default).
+apiVersion: apps.projectsveltos.io/v1alpha1
+kind: Cleaner
+metadata:
+  name: namespaces-stuck-terminating
+spec:
+  schedule: "*/15 * * * *"
+  action: Scan
+  resourcePolicySet:
+    resourceSelectors:
+    - kind: Namespace
+      group: ""
+      version: v1
+      excludeDeleted: false
+      evaluate: |
+        -- A Namespace Terminating for longer than this is considered stuck
+        local stuckAfterMinutes = 60
+
+        -- Convert timestamp "2023-12-12T09:35:56Z" to epoch seconds
+        function toEpoch(timestamp)
+          local y, mon, d, h, mi, s = string.match(timestamp, '(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)Z')
+          return os.time({
+            year = tonumber(y),
+            month = tonumber(mon),
+            day = tonumber(d),
+            hour = tonumber(h),
+            min = tonumber(mi),
+            sec = tonumber(s)
+          })
+        end
+
+        -- Describe what is blocking the deletion
+        function getBlockers(namespace)
+          local blockers = {}
+
+          if namespace.status ~= nil and namespace.status.conditions ~= nil then
+            for _, condition in ipairs(namespace.status.conditions) do
+              if condition.status == "True" then
+                table.insert(blockers, condition.type .. ": " .. tostring(condition.message))
+              end
+            end
+          end
+
+          if namespace.spec ~= nil and namespace.spec.finalizers ~= nil and #namespace.spec.finalizers > 0 then
+            table.insert(blockers, "finalizers: " .. table.concat(namespace.spec.finalizers, ", "))
+          end
+
+          return blockers
+        end
+
+        function evaluate()
+          local hs = {}
+          hs.matching = false
+
+          if obj.metadata.deletionTimestamp == nil then
+            return hs
+          end
+
+          local terminatingFor = os.difftime(os.time(), toEpoch(obj.metadata.deletionTimestamp))
+          if terminatingFor <= stuckAfterMinutes * 60 then
+            return hs
+          end
+
+          hs.matching = true
+          hs.message = "terminating for " .. math.floor(terminatingFor / 60) .. " minutes"
+
+          local blockers = getBlockers(obj)
+          if #blockers > 0 then
+            hs.message = hs.message .. ". " .. table.concat(blockers, "; ")
+          end
+
+          return hs
+        end

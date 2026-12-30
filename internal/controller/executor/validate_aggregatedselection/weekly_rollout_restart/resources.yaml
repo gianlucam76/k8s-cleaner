@@ -1,0 +1,156 @@
+# Never restarted: match
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: never-restarted
+  namespace: a
+  labels:
+    rollout-restart: weekly
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: never-restarted
+  template:
+    metadata:
+      labels:
+        app: never-restarted
+    spec:
+      containers:
+      - name: app
+        image: nginx
+---
+# Last restarted long ago: match
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: restarted-long-ago
+  namespace: a
+  labels:
+    rollout-restart: weekly
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: restarted-long-ago
+  template:
+    metadata:
+      labels:
+        app: restarted-long-ago
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2020-01-01T00:00:00Z"
+    spec:
+      containers:
+      - name: app
+        image: nginx
+---
+# Restart timestamp in the future (so, within the last days whatever the current time): no match
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: restarted-recently
+  namespace: a
+  labels:
+    rollout-restart: weekly
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: restarted-recently
+  template:
+    metadata:
+      labels:
+        app: restarted-recently
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2099-01-01T00:00:00Z"
+    spec:
+      containers:
+      - name: app
+        image: nginx
+---
+# Scaled to zero: no match
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scaled-to-zero
+  namespace: a
+  labels:
+    rollout-restart: weekly
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: scaled-to-zero
+  template:
+    metadata:
+      labels:
+        app: scaled-to-zero
+    spec:
+      containers:
+      - name: app
+        image: nginx
+---
+# Pod template with no metadata at all: match
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: template-without-metadata
+  namespace: a
+  labels:
+    rollout-restart: weekly
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: template-without-metadata
+  template:
+    spec:
+      containers:
+      - name: app
+        image: nginx
+---
+# Other annotations on the Pod template but never restarted: match
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+  namespace: a
+  labels:
+    rollout-restart: weekly
+spec:
+  replicas: 3
+  serviceName: database
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+      annotations:
+        prometheus.io/scrape: "true"
+    spec:
+      containers:
+      - name: db
+        image: postgres
+---
+# DaemonSet has no replicas field: match
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+  namespace: a
+  labels:
+    rollout-restart: weekly
+spec:
+  selector:
+    matchLabels:
+      app: agent
+  template:
+    metadata:
+      labels:
+        app: agent
+    spec:
+      containers:
+      - name: agent
+        image: busybox

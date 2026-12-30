@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: just-deleted
+  deletionTimestamp: "2099-01-01T00:00:00Z"
+spec:
+  finalizers:
+  - kubernetes
+status:
+  phase: Terminating
