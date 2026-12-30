@@ -34,7 +34,7 @@ The Cleaner instance definition will find any `Jobs` with the below specificatio
 	metadata:
 	  name: completed-jobs
 	spec:
-	  schedule: "* 0 * * *"
+	  schedule: "0 * * * *"
 	  resourcePolicySet:
 		resourceSelectors:
 		- kind: Job
@@ -73,7 +73,7 @@ The Cleaner instance will delete the Pod but do not the Job.
     metadata:
     name: pods-from-job
     spec:
-    schedule: "* 0 * * *"
+    schedule: "0 * * * *"
     resourcePolicySet:
         resourceSelectors:
         - kind: Pod

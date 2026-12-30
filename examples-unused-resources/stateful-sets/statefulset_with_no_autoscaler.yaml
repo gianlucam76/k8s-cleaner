@@ -5,7 +5,7 @@ kind: Cleaner
 metadata:
   name: statefulset-with-no-autoscaler
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   resourcePolicySet:
     resourceSelectors:

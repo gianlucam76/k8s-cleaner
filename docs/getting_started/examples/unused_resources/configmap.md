@@ -36,7 +36,7 @@ By orphaned we refer to a ConfigMap that is not used by:
 	metadata:
 	  name: unused-configmaps
 	spec:
-	  schedule: "* 0 * * *"
+	  schedule: "0 * * * *"
 	  action: Delete
 	  resourcePolicySet:
 		resourceSelectors:

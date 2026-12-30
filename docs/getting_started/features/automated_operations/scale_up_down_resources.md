@@ -38,7 +38,7 @@ The example below demonstrates how to automatically scale down Deployments, Daem
 	metadata:
 	  name: scale-down-deployment-statefulset-daemonset
 	spec:
-	  schedule: "* 20 * * *"
+	  schedule: "0 20 * * *"
 	  action: Transform
 	  transform: |
 		-- Set replicas to 0
@@ -122,7 +122,7 @@ As we defined the pause action for specific resources, during peak times, we wou
 	metadata:
 	  name: scale-up-deployment-statefulset-daemonset
 	spec:
-	  schedule: "* 8 * * *"
+	  schedule: "0 8 * * *"
 	  action: Transform
 	  transform: |
 	    -- Set replicas to 0

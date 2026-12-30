@@ -11,7 +11,7 @@ kind: Cleaner
 metadata:
   name: webhooks-referencing-non-existent-service
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   notifications:
   - name: report

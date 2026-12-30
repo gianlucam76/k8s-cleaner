@@ -27,7 +27,7 @@ The k8s-cleaner is able to delete unsused `PersistentVolumeClaim`. The below Cle
 	metadata:
 	  name: stale-persistent-volume-claim
 	spec:
-	  schedule: "* 0 * * *"
+	  schedule: "0 * * * *"
 	  action: Delete # Delete matching resources
 	  resourcePolicySet:
 		resourceSelectors:

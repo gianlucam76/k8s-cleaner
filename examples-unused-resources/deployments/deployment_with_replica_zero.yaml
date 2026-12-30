@@ -5,7 +5,7 @@ kind: Cleaner
 metadata:
   name: deployment-with-zero-replicas
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   resourcePolicySet:
     resourceSelectors:
     - kind: Deployment

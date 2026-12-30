@@ -39,7 +39,7 @@ By orphaned we refer to a Secret that is not used by:
 	metadata:
 	  name: unused-secrets
 	spec:
-	  schedule: "* 0 * * *"
+	  schedule: "0 * * * *"
 	  action: Delete
 	  resourcePolicySet:
 		resourceSelectors:

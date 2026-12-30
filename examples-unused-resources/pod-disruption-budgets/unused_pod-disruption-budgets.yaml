@@ -7,7 +7,7 @@ kind: Cleaner
 metadata:
   name: stale-pod-disruption-budgets
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   resourcePolicySet:
     resourceSelectors:

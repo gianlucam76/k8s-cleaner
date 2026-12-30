@@ -11,7 +11,7 @@ kind: Cleaner
 metadata:
   name: stale-leases
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   resourcePolicySet:
     resourceSelectors:

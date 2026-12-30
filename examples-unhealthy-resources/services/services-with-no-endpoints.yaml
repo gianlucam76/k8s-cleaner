@@ -12,7 +12,7 @@ kind: Cleaner
 metadata:
   name: services-with-no-endpoints
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Scan
   notifications:
   - name: report

@@ -4,7 +4,7 @@ kind: Cleaner
 metadata:
  name: https-service
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   resourcePolicySet: 
     resourceSelectors:
     -  group: ""

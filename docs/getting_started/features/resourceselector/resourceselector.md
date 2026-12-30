@@ -30,7 +30,7 @@ kind: Cleaner
 metadata:
   name: cleaner-sample3
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Delete # Delete matching resources
   resourcePolicySet:
     resourceSelectors:

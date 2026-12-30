@@ -5,7 +5,7 @@ kind: Cleaner
 metadata:
   name: unused-horizontal-pod-autoscalers
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Delete # Delete matching resources
   resourcePolicySet:
     resourceSelectors:

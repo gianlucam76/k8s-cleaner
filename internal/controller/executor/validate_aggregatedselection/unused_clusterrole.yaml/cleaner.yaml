@@ -6,7 +6,7 @@ kind: Cleaner
 metadata:
   name: unused-roles
 spec:
-  schedule: "* 0 * * *"
+  schedule: "0 * * * *"
   action: Delete
   resourcePolicySet:
     resourceSelectors:
