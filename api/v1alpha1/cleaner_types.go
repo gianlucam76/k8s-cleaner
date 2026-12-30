@@ -157,8 +157,11 @@ type ResourceSelector struct {
 
 	// ExcludeDeleted if set (default value), exclude resources marked as
 	// deleted. If set to false, k8s-cleaner will consider also resources marked as deleted.
+	// This is a pointer so an explicit false is not dropped when the object is
+	// serialized: a false that is dropped gets the default value (true) again.
 	// +kubebuilder:default:=true
-	ExcludeDeleted bool `json:"excludeDeleted,omitempty"`
+	// +optional
+	ExcludeDeleted *bool `json:"excludeDeleted,omitempty"`
 
 	// MetricSource identifies a Prometheus-compatible endpoint to query before
 	// evaluating each resource. Results are exposed to the Evaluate script via

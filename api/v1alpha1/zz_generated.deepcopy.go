@@ -419,6 +419,11 @@ func (in *ResourceSelector) DeepCopyInto(out *ResourceSelector) {
 		*out = make([]v1beta1.LabelFilter, len(*in))
 		copy(*out, *in)
 	}
+	if in.ExcludeDeleted != nil {
+		in, out := &in.ExcludeDeleted, &out.ExcludeDeleted
+		*out = new(bool)
+		**out = **in
+	}
 	if in.MetricSource != nil {
 		in, out := &in.MetricSource, &out.MetricSource
 		*out = new(MetricSource)

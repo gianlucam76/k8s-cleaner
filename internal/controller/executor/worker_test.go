@@ -436,4 +436,80 @@ var _ = Describe("Worker", func() {
 		Expect(resources).To(HaveLen(1))
 		Expect(resources[0].Resource.GetName()).To(Equal(sa.Name))
 	})
+
+	Context("resources marked as deleted", func() {
+		var terminating *corev1.ConfigMap
+		var live *corev1.ConfigMap
+
+		BeforeEach(func() {
+			// A finalizer nobody removes keeps the ConfigMap Terminating: it has a
+			// deletionTimestamp but is still returned by the API server.
+			terminating = &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{
+					Namespace: ns.Name, Name: randomString(),
+					Finalizers: []string{"example.com/block"},
+				},
+			}
+			Expect(k8sClient.Create(context.TODO(), terminating)).To(Succeed())
+			Expect(k8sClient.Delete(context.TODO(), terminating)).To(Succeed())
+
+			live = &corev1.ConfigMap{
+				ObjectMeta: metav1.ObjectMeta{Namespace: ns.Name, Name: randomString()},
+			}
+			Expect(k8sClient.Create(context.TODO(), live)).To(Succeed())
+		})
+
+		AfterEach(func() {
+			Expect(k8sClient.Get(context.TODO(),
+				types.NamespacedName{Namespace: terminating.Namespace, Name: terminating.Name}, terminating)).To(Succeed())
+			terminating.Finalizers = nil
+			Expect(k8sClient.Update(context.TODO(), terminating)).To(Succeed())
+		})
+
+		matchedNames := func(excludeDeleted *bool) []string {
+			resourceSelector := &appsv1alpha1.ResourceSelector{
+				Kind:           kindConfigMap,
+				Group:          "",
+				Version:        apiVersionV1,
+				Namespace:      ns.Name,
+				ExcludeDeleted: excludeDeleted,
+				Evaluate:       "function evaluate(obj)\n  return {matching = true}\nend",
+			}
+
+			var names []string
+			Eventually(func() bool {
+				resources, _, err := executor.GetMatchingResources(context.TODO(), resourceSelector, logr.Logger{})
+				if err != nil {
+					return false
+				}
+				names = nil
+				for i := range resources {
+					names = append(names, resources[i].Resource.GetName())
+				}
+				// namespace also holds the ConfigMap Kubernetes adds to every namespace
+				return len(names) >= 1
+			}, timeout, pollingInterval).Should(BeTrue())
+			return names
+		}
+
+		It("getMatchingResources skips them when ExcludeDeleted is not set", func() {
+			names := matchedNames(nil)
+			Expect(names).To(ContainElement(live.Name))
+			Expect(names).ToNot(ContainElement(terminating.Name))
+		})
+
+		It("getMatchingResources skips them when ExcludeDeleted is true", func() {
+			exclude := true
+			names := matchedNames(&exclude)
+			Expect(names).To(ContainElement(live.Name))
+			Expect(names).ToNot(ContainElement(terminating.Name))
+		})
+
+		It("getMatchingResources includes them when ExcludeDeleted is false", func() {
+			exclude := false
+			names := matchedNames(&exclude)
+			Expect(names).To(ContainElement(live.Name))
+			Expect(names).To(ContainElement(terminating.Name))
+		})
+	})
 })

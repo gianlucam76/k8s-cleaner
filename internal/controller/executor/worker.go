@@ -261,6 +261,12 @@ func processCleanerInstance(ctx context.Context, cleanerName string, logger logr
 	return err
 }
 
+// shouldExcludeDeleted returns true if resources marked as deleted must be skipped.
+// That is the default, used when ExcludeDeleted is not set.
+func shouldExcludeDeleted(sr *appsv1alpha1.ResourceSelector) bool {
+	return sr.ExcludeDeleted == nil || *sr.ExcludeDeleted
+}
+
 // getMatchingResources returns the resources selected by sr along with the total
 // number of resources it considered (before label/Lua filtering narrows them down).
 // The total is used for BlastRadiusLimit's MaxPercentage check.
@@ -294,7 +300,7 @@ func getMatchingResources(ctx context.Context, sr *appsv1alpha1.ResourceSelector
 	results := make([]ResourceResult, 0)
 	for i := range resources {
 		resource := &resources[i]
-		if sr.ExcludeDeleted && !resource.GetDeletionTimestamp().IsZero() {
+		if shouldExcludeDeleted(sr) && !resource.GetDeletionTimestamp().IsZero() {
 			continue
 		}
 		l := logger.WithValues("resource", fmt.Sprintf("%s:%s/%s",
