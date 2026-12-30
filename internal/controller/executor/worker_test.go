@@ -512,4 +512,106 @@ var _ = Describe("Worker", func() {
 			Expect(names).To(ContainElement(terminating.Name))
 		})
 	})
+
+	Context("skip annotation", func() {
+		const evaluateAll = "function evaluate(obj)\n  return {matching = true}\nend"
+		const skipValue = "true"
+
+		createServiceAccount := func(annotations map[string]string) *corev1.ServiceAccount {
+			sa := &corev1.ServiceAccount{
+				ObjectMeta: metav1.ObjectMeta{Namespace: ns.Name, Name: randomString(), Annotations: annotations},
+			}
+			Expect(k8sClient.Create(context.TODO(), sa)).To(Succeed())
+			return sa
+		}
+
+		matchedServiceAccounts := func() []string {
+			resourceSelector := &appsv1alpha1.ResourceSelector{
+				Kind:      kindServiceAccount,
+				Group:     "",
+				Version:   apiVersionV1,
+				Namespace: ns.Name,
+				Evaluate:  evaluateAll,
+			}
+
+			resources, _, err := executor.GetMatchingResources(context.TODO(), resourceSelector, logr.Logger{})
+			Expect(err).ToNot(HaveOccurred())
+
+			names := make([]string, 0, len(resources))
+			for i := range resources {
+				names = append(names, resources[i].Resource.GetName())
+			}
+			return names
+		}
+
+		It("getMatchingResources skips resources annotated with skip=true", func() {
+			skipped := createServiceAccount(map[string]string{appsv1alpha1.SkipAnnotation: skipValue})
+			plain := createServiceAccount(nil)
+
+			names := matchedServiceAccounts()
+			Expect(names).To(ContainElement(plain.Name))
+			Expect(names).ToNot(ContainElement(skipped.Name))
+		})
+
+		It("getMatchingResources does not skip resources when the annotation value is not true", func() {
+			falseValue := createServiceAccount(map[string]string{appsv1alpha1.SkipAnnotation: "false"})
+			otherAnnotation := createServiceAccount(map[string]string{randomString(): skipValue})
+
+			names := matchedServiceAccounts()
+			Expect(names).To(ContainElement(falseValue.Name))
+			Expect(names).To(ContainElement(otherAnnotation.Name))
+		})
+	})
+
+	Context("suspended cleaner", func() {
+		newDeleteCleaner := func(suspend bool) *appsv1alpha1.Cleaner {
+			return &appsv1alpha1.Cleaner{
+				ObjectMeta: metav1.ObjectMeta{Name: randomString()},
+				Spec: appsv1alpha1.CleanerSpec{
+					ResourcePolicySet: appsv1alpha1.ResourcePolicySet{
+						ResourceSelectors: []appsv1alpha1.ResourceSelector{
+							{
+								Kind:      kindServiceAccount,
+								Group:     "",
+								Version:   apiVersionV1,
+								Namespace: ns.Name,
+								Evaluate:  "function evaluate(obj)\n  return {matching = obj.metadata.name == 'victim'}\nend",
+							},
+						},
+					},
+					Action:   appsv1alpha1.ActionDelete,
+					Schedule: "0 0 * * *",
+					Suspend:  suspend,
+				},
+			}
+		}
+
+		serviceAccountExists := func(name string) bool {
+			err := k8sClient.Get(context.TODO(),
+				types.NamespacedName{Namespace: ns.Name, Name: name}, &corev1.ServiceAccount{})
+			return err == nil
+		}
+
+		It("processCleanerInstance does nothing when the cleaner is suspended", func() {
+			victim := &corev1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: ns.Name, Name: "victim"}}
+			Expect(k8sClient.Create(context.TODO(), victim)).To(Succeed())
+
+			cleaner := newDeleteCleaner(true)
+			Expect(k8sClient.Create(context.TODO(), cleaner)).To(Succeed())
+
+			Expect(executor.ProcessCleanerInstance(context.TODO(), cleaner.Name, logr.Logger{})).To(Succeed())
+			Expect(serviceAccountExists(victim.Name)).To(BeTrue())
+
+			// Same cleaner, no longer suspended: the run goes through
+			currentCleaner := &appsv1alpha1.Cleaner{}
+			Expect(k8sClient.Get(context.TODO(), types.NamespacedName{Name: cleaner.Name}, currentCleaner)).To(Succeed())
+			currentCleaner.Spec.Suspend = false
+			Expect(k8sClient.Update(context.TODO(), currentCleaner)).To(Succeed())
+
+			Expect(executor.ProcessCleanerInstance(context.TODO(), cleaner.Name, logr.Logger{})).To(Succeed())
+			Eventually(func() bool {
+				return serviceAccountExists(victim.Name)
+			}, timeout, pollingInterval).Should(BeFalse())
+		})
+	})
 })

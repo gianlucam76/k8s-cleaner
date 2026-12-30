@@ -43,6 +43,11 @@ const (
 	// CleanerFinalizer allows Reconciler to clean up resources associated with
 	// Cleaner instance before removing it from the apiserver.
 	CleanerFinalizer = "projectsveltos.io/cleaner-finalizer"
+
+	// SkipAnnotation, when set to "true" on a resource, tells every Cleaner to
+	// leave that resource alone: the resource is not evaluated, so it is never
+	// deleted, transformed, reported or counted as a match, whatever the Action.
+	SkipAnnotation = "k8s-cleaner.projectsveltos.io/skip"
 )
 
 // DeleteOptions contains options for delete requests. It's generally a subset
@@ -280,6 +285,14 @@ type CleanerSpec struct {
 	// Schedule in Cron format, see https://en.wikipedia.org/wiki/Cron.
 	Schedule string `json:"schedule"`
 
+	// Suspend tells the controller to stop running this Cleaner. While true, no
+	// scheduled or on-demand run starts and runs still waiting in the queue are
+	// dropped, whatever the Action (Scan included). A run already executing is
+	// not interrupted. Setting it back to false resumes the schedule from the
+	// next scheduled time: runs missed while suspended are not replayed.
+	// +optional
+	Suspend bool `json:"suspend,omitempty"`
+
 	// Optional deadline in seconds for starting the job if it misses scheduled
 	// time for any reason.  Missed jobs executions will be counted as failed ones.
 	// +optional
@@ -377,6 +390,7 @@ type CleanerStatus struct {
 //+kubebuilder:subresource:status
 //+kubebuilder:printcolumn:name="Action",type="string",JSONPath=".spec.action"
 //+kubebuilder:printcolumn:name="Schedule",type="string",JSONPath=".spec.schedule"
+//+kubebuilder:printcolumn:name="Suspend",type="boolean",JSONPath=".spec.suspend"
 //+kubebuilder:printcolumn:name="Last Run",type="date",JSONPath=".status.lastRunTime"
 //+kubebuilder:printcolumn:name="Next Run",type="string",JSONPath=".status.nextScheduleTime"
 //+kubebuilder:printcolumn:name="Age",type="date",JSONPath=".metadata.creationTimestamp"

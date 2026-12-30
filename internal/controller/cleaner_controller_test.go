@@ -29,10 +29,13 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/klog/v2/textlogger"
+	ctrl "sigs.k8s.io/controller-runtime"
 
 	appsv1alpha1 "gianlucam76/k8s-cleaner/api/v1alpha1"
 	"gianlucam76/k8s-cleaner/internal/controller"
+	"gianlucam76/k8s-cleaner/internal/controller/executor"
 	"gianlucam76/k8s-cleaner/pkg/scope"
 )
 
@@ -179,5 +182,80 @@ var _ = Describe("CleanerClient", func() {
 		Expect(k8sClient.Get(context.TODO(), types.NamespacedName{Name: cleaner.Name}, currentCleaner)).To(Succeed())
 
 		Expect(controllerutil.ContainsFinalizer(currentCleaner, appsv1alpha1.CleanerFinalizer)).To(BeTrue())
+	})
+
+	It("getNextScheduleTime does not count the runs missed while suspended", func() {
+		now := time.Now()
+
+		cleaner := &appsv1alpha1.Cleaner{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:              randomString(),
+				CreationTimestamp: metav1.Time{Time: now.Add(-30 * 24 * time.Hour)},
+			},
+			Spec: appsv1alpha1.CleanerSpec{
+				// More than 100 runs have been missed since LastRunTime
+				Schedule: "* * * * *",
+			},
+			Status: appsv1alpha1.CleanerStatus{
+				LastRunTime: &metav1.Time{Time: now.Add(-24 * time.Hour)},
+			},
+		}
+
+		// Suspending clears NextScheduleTime: resuming must not fail, and must
+		// pick the first run after now
+		nextSchedule, err := controller.GetNextScheduleTime(cleaner, now)
+		Expect(err).To(BeNil())
+		Expect(nextSchedule.After(now)).To(BeTrue())
+		Expect(nextSchedule.Before(now.Add(time.Minute + time.Second))).To(BeTrue())
+
+		// While running normally (NextScheduleTime set) the guard still applies
+		cleaner.Status.NextScheduleTime = &metav1.Time{Time: now.Add(-time.Hour)}
+		_, err = controller.GetNextScheduleTime(cleaner, now)
+		Expect(err).ToNot(BeNil())
+	})
+
+	It("reconcileNormal does not schedule a suspended cleaner and clears NextScheduleTime", func() {
+		// reconcileNormal reads results from the executor, which this suite does not start,
+		// and removes the occurrence registry ConfigMap, which lives in $NAMESPACE
+		GinkgoT().Setenv("NAMESPACE", "default")
+		executorCtx, cancel := context.WithCancel(context.TODO())
+		DeferCleanup(cancel)
+		executor.InitializeClient(executorCtx, textlogger.NewLogger(textlogger.NewConfig()), cfg, k8sClient,
+			scheme.Scheme, nil, 1)
+
+		cleaner := &appsv1alpha1.Cleaner{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: randomString(),
+			},
+			Spec: appsv1alpha1.CleanerSpec{
+				Schedule: "0 * * * *",
+				Suspend:  true,
+				ResourcePolicySet: appsv1alpha1.ResourcePolicySet{
+					ResourceSelectors: []appsv1alpha1.ResourceSelector{
+						{Kind: randomString(), Group: randomString(), Version: randomString()},
+					},
+				},
+			},
+		}
+		Expect(k8sClient.Create(context.TODO(), cleaner)).To(Succeed())
+
+		next := metav1.NewTime(time.Now().Add(-time.Minute))
+		cleaner.Status.NextScheduleTime = &next
+		Expect(k8sClient.Status().Update(context.TODO(), cleaner)).To(Succeed())
+
+		reconciler := &controller.CleanerReconciler{
+			Client: k8sClient,
+			Scheme: testEnv.Scheme,
+		}
+
+		result, err := reconciler.Reconcile(context.TODO(), ctrl.Request{NamespacedName: types.NamespacedName{Name: cleaner.Name}})
+		Expect(err).To(BeNil())
+		// No requeue: unsuspending changes the spec, which triggers a reconciliation
+		Expect(result.RequeueAfter).To(BeZero())
+
+		currentCleaner := &appsv1alpha1.Cleaner{}
+		Expect(k8sClient.Get(context.TODO(), types.NamespacedName{Name: cleaner.Name}, currentCleaner)).To(Succeed())
+		Expect(currentCleaner.Status.NextScheduleTime).To(BeNil())
+		Expect(currentCleaner.Status.LastRunTime).To(BeNil())
 	})
 })

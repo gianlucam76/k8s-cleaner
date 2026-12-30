@@ -25,6 +25,9 @@ spec:
     - jsonPath: .spec.schedule
       name: Schedule
       type: string
+    - jsonPath: .spec.suspend
+      name: Suspend
+      type: boolean
     - jsonPath: .status.lastRunTime
       name: Last Run
       type: date
@@ -417,6 +420,14 @@ spec:
                   StoreResources will store full resources in this directory.
                   Must be a volume where Cleaner can dump all matching resources.
                 type: string
+              suspend:
+                description: |-
+                  Suspend tells the controller to stop running this Cleaner. While true, no
+                  scheduled or on-demand run starts and runs still waiting in the queue are
+                  dropped, whatever the Action (Scan included). A run already executing is
+                  not interrupted. Setting it back to false resumes the schedule from the
+                  next scheduled time: runs missed while suspended are not replayed.
+                type: boolean
               transform:
                 description: |-
                   Transform contains a function "transform" in lua language.
