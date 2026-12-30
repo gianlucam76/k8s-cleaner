@@ -73,9 +73,9 @@ KUBECTL := $(TOOLS_BIN_DIR)/kubectl
 CT := $(TOOLS_BIN_DIR)/ct
 
 GOVULNCHECK_VERSION := "v1.1.4"
-GOLANGCI_LINT_VERSION := "v2.15.0"
+GOLANGCI_LINT_VERSION := "v2.16.0"
 
-KUSTOMIZE_VER := v5.8.0
+KUSTOMIZE_VER := v5.8.3
 KUSTOMIZE_BIN := kustomize
 KUSTOMIZE := $(abspath $(TOOLS_BIN_DIR)/$(KUSTOMIZE_BIN)-$(KUSTOMIZE_VER))
 KUSTOMIZE_PKG := sigs.k8s.io/kustomize/kustomize/v5
@@ -244,7 +244,7 @@ set-manifest-pull-policy:
 
 SRC_ROOT = $(shell git rev-parse --show-toplevel)
 
-helm-docs: HELMDOCS_VERSION := v1.11.0
+helm-docs: HELMDOCS_VERSION := v1.16.1
 helm-docs:
 	@docker run -v "$(SRC_ROOT):/helm-docs" jnorwood/helm-docs:$(HELMDOCS_VERSION) --chart-search-root /helm-docs
 
