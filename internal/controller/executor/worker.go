@@ -171,6 +171,13 @@ func processCleanerInstance(ctx context.Context, cleanerName string, logger logr
 		return nil
 	}
 
+	// This is the single place every run goes through (scheduled, on-demand and
+	// requests already waiting in the queue when the Cleaner got suspended)
+	if cleaner.Spec.Suspend {
+		logger.Info("cleaner is suspended, skipping run")
+		return nil
+	}
+
 	if err := validateRollbackConfig(cleaner); err != nil {
 		logger.Info(fmt.Sprintf("invalid rollback configuration, skipping run: %v", err))
 		return err
@@ -261,6 +268,12 @@ func processCleanerInstance(ctx context.Context, cleanerName string, logger logr
 	return err
 }
 
+// isSkipped returns true if the resource opted out of every Cleaner with the
+// SkipAnnotation.
+func isSkipped(resource *unstructured.Unstructured) bool {
+	return resource.GetAnnotations()[appsv1alpha1.SkipAnnotation] == "true"
+}
+
 // shouldExcludeDeleted returns true if resources marked as deleted must be skipped.
 // That is the default, used when ExcludeDeleted is not set.
 func shouldExcludeDeleted(sr *appsv1alpha1.ResourceSelector) bool {
@@ -301,6 +314,11 @@ func getMatchingResources(ctx context.Context, sr *appsv1alpha1.ResourceSelector
 	for i := range resources {
 		resource := &resources[i]
 		if shouldExcludeDeleted(sr) && !resource.GetDeletionTimestamp().IsZero() {
+			continue
+		}
+		if isSkipped(resource) {
+			logger.V(logs.LogDebug).Info(fmt.Sprintf("resource %s:%s/%s has annotation %s, skipping",
+				resource.GetKind(), resource.GetNamespace(), resource.GetName(), appsv1alpha1.SkipAnnotation))
 			continue
 		}
 		l := logger.WithValues("resource", fmt.Sprintf("%s:%s/%s",

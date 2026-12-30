@@ -31,6 +31,7 @@ type cleanerResponse struct {
 	Name             string             `json:"name"`
 	Schedule         string             `json:"schedule"`
 	Action           string             `json:"action"`
+	Suspend          bool               `json:"suspend"`
 	LastRunTime      *time.Time         `json:"lastRunTime"`
 	NextScheduleTime *time.Time         `json:"nextScheduleTime"`
 	FailureMessage   string             `json:"failureMessage,omitempty"`
@@ -122,6 +123,7 @@ func toCleanerResponse(cleaner *appsv1alpha1.Cleaner, report *appsv1alpha1.Repor
 		Name:     cleaner.Name,
 		Schedule: cleaner.Spec.Schedule,
 		Action:   string(cleaner.Spec.Action),
+		Suspend:  cleaner.Spec.Suspend,
 	}
 
 	if cleaner.Status.LastRunTime != nil {

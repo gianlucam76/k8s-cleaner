@@ -19,6 +19,7 @@ package executor
 var (
 	FetchResources          = fetchResources
 	GetMatchingResources    = getMatchingResources
+	ProcessCleanerInstance  = processCleanerInstance
 	DeleteMatchingResources = deleteMatchingResources
 	IsMatch                 = isMatch
 	FetchMetrics            = fetchMetrics

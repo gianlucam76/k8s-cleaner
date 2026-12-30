@@ -52,6 +52,11 @@ func TriggerHandler(c client.Client, log logr.Logger) http.HandlerFunc {
 			return
 		}
 
+		if cleaner.Spec.Suspend {
+			respondError(w, http.StatusConflict, "cleaner is suspended")
+			return
+		}
+
 		executorClient := executor.GetClient()
 		if executorClient == nil {
 			respondError(w, http.StatusServiceUnavailable, "executor not initialized")
@@ -68,7 +73,7 @@ func TriggerHandler(c client.Client, log logr.Logger) http.HandlerFunc {
 	}
 }
 
-// TriggerAllHandler triggers on-demand scans for all cleaners.
+// TriggerAllHandler triggers on-demand scans for all cleaners that are not suspended.
 func TriggerAllHandler(c client.Client, log logr.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -88,6 +93,9 @@ func TriggerAllHandler(c client.Client, log logr.Logger) http.HandlerFunc {
 
 		triggered := 0
 		for i := range cleaners {
+			if cleaners[i].Spec.Suspend {
+				continue
+			}
 			executorClient.Process(ctx, cleaners[i].Name)
 			triggered++
 		}

@@ -164,6 +164,16 @@ func (r *CleanerReconciler) reconcileNormal(ctx context.Context, cleanerScope *s
 		}
 	}
 
+	if cleanerScope.Cleaner.Spec.Suspend {
+		// Nothing is scheduled while suspended. Clearing NextScheduleTime makes the
+		// first reconciliation after resuming compute a fresh schedule instead of
+		// replaying the runs missed in the meantime. No requeue is needed: setting
+		// Suspend back to false changes the spec and triggers a new reconciliation.
+		logger.Info("Cleaner is suspended, not scheduling")
+		cleanerScope.SetNextScheduleTime(nil)
+		return reconcile.Result{}, nil
+	}
+
 	now := time.Now()
 	nextRun, err := schedule(ctx, cleanerScope, r.JitterWindowInSeconds, logger)
 	if err != nil {
@@ -272,7 +282,12 @@ func getNextScheduleTime(cleaner *appsv1alpha1.Cleaner, now time.Time) (*time.Ti
 	}
 
 	var earliestTime time.Time
-	if cleaner.Status.LastRunTime != nil {
+	if cleaner.Status.NextScheduleTime == nil {
+		// Nothing is pending: the Cleaner was just created or just resumed after
+		// being suspended. There is nothing to catch up on, and counting the runs
+		// missed since LastRunTime would fail after a long suspension.
+		earliestTime = now
+	} else if cleaner.Status.LastRunTime != nil {
 		earliestTime = cleaner.Status.LastRunTime.Time
 	} else {
 		// If none found, then this is a recently created cleaner

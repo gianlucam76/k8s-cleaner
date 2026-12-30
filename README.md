@@ -64,6 +64,8 @@ A cleanup tool is only useful if you trust it not to remove the wrong thing. Cle
 
 **Cap the damage.** [`blastRadiusLimit`](https://gianlucam76.github.io/k8s-cleaner/getting_started/features/blast_radius_limit/blast_radius_limit) aborts a `Delete` or `Transform` run before anything is touched when too many resources match, for example after a typo in a label filter or a bug in a Lua script. The matches are still reported, so you can see what would have happened.
 
+**Pause it, or exempt a resource.** [`suspend: true`](https://gianlucam76.github.io/k8s-cleaner/getting_started/features/suspend/suspend) stops a Cleaner from running without deleting it, and an annotation `k8s-cleaner.projectsveltos.io/skip: "true"` on any resource keeps every Cleaner away from it.
+
 **Undo the last run.** With [`rollback`](https://gianlucam76.github.io/k8s-cleaner/getting_started/features/rollback/rollback), the state of every resource is captured before it is deleted or transformed, and the most recent execution can be reverted. Only the last execution is kept.
 
 ```yaml
@@ -92,6 +94,38 @@ spec:
         operation: Equal
         value: "true"
 ```
+
+### Run it with read-only access
+
+If you are wary of what Cleaner could do, do not give it the permission to do it. Cleaner can only delete or update what its ServiceAccount is allowed to, and the Helm chart grants the controller full access by default. Set `rbac.create=false` (this also skips the chart's metrics and proxy roles, so create those if you use them) and bind the role below to the controller's ServiceAccount instead.
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k8s-cleaner-readonly
+rules:
+# Read every resource a Cleaner may select
+- apiGroups: ["*"]
+  resources: ["*"]
+  verbs: ["get", "list", "watch"]
+# Cleaner bookkeeping: finalizer and status
+- apiGroups: ["apps.projectsveltos.io"]
+  resources: ["cleaners", "cleaners/status", "cleaners/finalizers"]
+  verbs: ["update", "patch"]
+# Scan results
+- apiGroups: ["apps.projectsveltos.io"]
+  resources: ["reports"]
+  verbs: ["create", "update", "patch", "delete"]
+# Only needed by the Event notification type
+- apiGroups: ["events.k8s.io"]
+  resources: ["events"]
+  verbs: ["create", "patch"]
+```
+
+Every Cleaner with `action: Scan` keeps working: it reads the selected resources and writes its own Report, and it never modifies what it finds. A Cleaner with `action: Delete` or `Transform` is refused by the API server on every resource, nothing is changed, and the `403` is shown in the Cleaner's `status.failureMessage`. Once you trust what a Cleaner selects, grant the `delete` or `update` verb on those resource kinds only.
+
+Two details. `get`, `list` and `watch` on `*` include Secrets, so narrow `resources` to the kinds your Cleaners select if that matters to you. And `occurrenceThreshold` keeps a registry ConfigMap in the controller's namespace: without `create`, `update` and `delete` on ConfigMaps there, a Scan still reports but logs `failed to update registry` and the occurrence counters are not kept.
 
 ## Reclaim cluster spend
 

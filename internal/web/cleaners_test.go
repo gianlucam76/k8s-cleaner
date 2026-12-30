@@ -111,4 +111,41 @@ var _ = Describe("Cleaners", func() {
 		Expect(cleaners).To(HaveLen(1))
 		Expect(cleaners[0].FlaggedCount).To(Equal(2))
 	})
+
+	It("should report whether a cleaner is suspended", func() {
+		suspended := newTestCleaner("suspended-cleaner", "0 * * * *")
+		suspended.Spec.Suspend = true
+
+		c := fake.NewClientBuilder().WithScheme(newTestScheme()).
+			WithObjects(suspended, newTestCleaner("running-cleaner", "0 * * * *")).
+			Build()
+		handler := testHandler(c, false)
+
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/cleaners", http.NoBody)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		Expect(w.Code).To(Equal(http.StatusOK))
+
+		var cleaners []cleanerResponse
+		Expect(json.NewDecoder(w.Body).Decode(&cleaners)).To(Succeed())
+		suspendByName := map[string]bool{}
+		for i := range cleaners {
+			suspendByName[cleaners[i].Name] = cleaners[i].Suspend
+		}
+		Expect(suspendByName).To(Equal(map[string]bool{"suspended-cleaner": true, "running-cleaner": false}))
+	})
+
+	It("should refuse to trigger a suspended cleaner", func() {
+		suspended := newTestCleaner("suspended-cleaner", "0 * * * *")
+		suspended.Spec.Suspend = true
+
+		c := fake.NewClientBuilder().WithScheme(newTestScheme()).WithObjects(suspended).Build()
+		handler := testHandler(c, false)
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/cleaners/suspended-cleaner/trigger", http.NoBody)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+
+		Expect(w.Code).To(Equal(http.StatusConflict))
+	})
 })
