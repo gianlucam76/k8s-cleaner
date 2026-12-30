@@ -233,6 +233,8 @@ spec:
                           description: |-
                             ExcludeDeleted if set (default value), exclude resources marked as
                             deleted. If set to false, k8s-cleaner will consider also resources marked as deleted.
+                            This is a pointer so an explicit false is not dropped when the object is
+                            serialized: a false that is dropped gets the default value (true) again.
                           type: boolean
                         group:
                           description: Group of the resource deployed in the Cluster.
